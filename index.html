@@ -1000,17 +1000,17 @@ const MIR={};
      unit 'time' -> loops non-stop for the whole timer;  unit 'reps' -> one cycle = one rep, counted.
    cyc: cycle length in seconds at normal speed; pace: seconds per cycle we want seniors to follow. */
 const VID={
- w_march_st:{demo:'videos/w_march_st.mp4',loop:'videos/w_march_st_loop.mp4',unit:'time',cyc:1.29,pace:1.6},
- w_march_se:{demo:'videos/w_march_se.mp4',loop:'videos/w_march_se_loop.mp4',unit:'time',cyc:2.92,pace:3.2},
- w_kick_st:{demo:'videos/w_kick_st.mp4',loop:'videos/w_kick_st_loop.mp4',unit:'time',cyc:7.29,pace:4.6},
- w_hinge_st:{demo:'videos/w_hinge_st.mp4',loop:'videos/w_hinge_st_loop.mp4',unit:'time',cyc:4.38,pace:4.38},
- w_tuck_se:{demo:'videos/w_tuck_se.mp4',loop:'videos/w_tuck_se_loop.mp4',unit:'time',cyc:3.83,pace:3.83},
- w_rfly_st:{demo:'videos/w_rfly_st.mp4',loop:'videos/w_rfly_st_loop.mp4',unit:'time',cyc:4.25,pace:4.25},
- p_db_facepull:{demo:'videos/p_db_facepull.mp4',loop:'videos/p_db_facepull_loop.mp4',unit:'reps',cyc:4.67,pace:4.67},
- p_band_facepull:{demo:'videos/p_band_facepull.mp4',loop:'videos/p_band_facepull_loop.mp4',unit:'reps',cyc:4.79,pace:4.79},
- l_sit_stand:{demo:'videos/l_sit_stand.mp4',loop:'videos/l_sit_stand_loop.mp4',unit:'reps',cyc:5.46,pace:5.46,ar:'3/4'}
+ w_march_st:{demo:'videos/w_march_st.mp4?v=52dbf6ce',loop:'videos/w_march_st_loop.mp4?v=5cefcc44',unit:'time',cyc:1.29,pace:1.6},
+ w_march_se:{demo:'videos/w_march_se.mp4?v=be5f6b31',loop:'videos/w_march_se_loop.mp4?v=b5a62d71',unit:'time',cyc:2.92,pace:3.2},
+ w_kick_st:{demo:'videos/w_kick_st.mp4?v=dd0f41e2',loop:'videos/w_kick_st_loop.mp4?v=2b6cae1f',unit:'time',cyc:7.29,pace:4.6},
+ w_hinge_st:{demo:'videos/w_hinge_st.mp4?v=84e67de5',loop:'videos/w_hinge_st_loop.mp4?v=785401ad',unit:'time',cyc:4.38,pace:4.38},
+ w_tuck_se:{demo:'videos/w_tuck_se.mp4?v=51c37330',loop:'videos/w_tuck_se_loop.mp4?v=78ffe8d1',unit:'time',cyc:3.83,pace:3.83},
+ w_rfly_st:{demo:'videos/w_rfly_st.mp4?v=8a14153b',loop:'videos/w_rfly_st_loop.mp4?v=952886ea',unit:'time',cyc:4.25,pace:4.25},
+ p_db_facepull:{demo:'videos/p_db_facepull.mp4?v=5e92974e',loop:'videos/p_db_facepull_loop.mp4?v=2216d726',unit:'reps',cyc:4.67,pace:4.67},
+ p_band_facepull:{demo:'videos/p_band_facepull.mp4?v=e8e9554c',loop:'videos/p_band_facepull_loop.mp4?v=5cdd3380',unit:'reps',cyc:4.79,pace:4.79},
+ l_sit_stand:{demo:'videos/l_sit_stand.mp4?v=d9d709d5',loop:'videos/l_sit_stand_loop.mp4?v=91611458',unit:'reps',cyc:5.46,pace:5.46,ar:'3/4'}
 };
-const vPoster=v=>v.replace(/\.mp4$/,'.jpg');
+const vPoster=v=>v.replace(/\.mp4(\?|$)/,'.jpg$1');
 function vidOf(e,st){const V=VID[e.img];return (!V||(st&&st.side&&Object.keys(st.side).length))?'':V.demo}
 const vAr=e=>{const V=VID[e.img];return V&&V.ar?` style="--ar:${V.ar}"`:''};
 function vidFig(e,v,f,cls){const z=S.lang==='zh';return `<div class="vidbox ${cls} ${f?'mir':''} ${VID[e.img]&&VID[e.img].ar?'tall':''}"${vAr(e)} data-vzoom="${e.id}" role="button" tabindex="0" aria-label="${esc(N(e))} — ${z?'放大':'enlarge'}"><video src="${v}" poster="${vPoster(v)}" autoplay muted loop playsinline preload="metadata" aria-label="${esc(N(e))}"></video><span class="vid-tag">▶ ${z?'动作示范':'Movement demo'}</span></div>`}
