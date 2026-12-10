@@ -527,6 +527,16 @@ body.fx-on{overflow:hidden}
 .vidbox{cursor:zoom-in;position:relative;border-radius:14px;overflow:hidden;background:#e4e5e8;border:1px solid var(--line)}.vidbox video{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;background:#e4e5e8}
 .vidbox.mir video{transform:scaleX(-1)}.vidbox.card{max-width:440px;margin:0 auto}.vidbox.big{max-width:min(100%,62vh);margin:0 auto;border:0;border-radius:18px;box-shadow:0 10px 26px rgba(0,0,0,.35)}
 .vid-tag{position:absolute;left:10px;top:10px;background:rgba(11,47,87,.82);color:#fff;font-size:.75rem;font-weight:800;padding:4px 10px;border-radius:999px;pointer-events:none}
+.vidbox.wk{cursor:default}.vidbox.wk.done{outline:4px solid var(--ok);outline-offset:-4px}
+.rep-ov{position:absolute;right:12px;top:10px;display:flex;align-items:baseline;gap:6px;background:rgba(11,47,87,.88);color:#fff;border-radius:16px;padding:6px 14px;font-variant-numeric:tabular-nums}
+.rep-ov span{font-size:.8rem;font-weight:700;opacity:.85}.rep-ov b{font-size:clamp(2.2rem,7vw,3.4rem);line-height:1}.rep-ov small{font-size:1rem;opacity:.85}
+.vidbox.done .rep-ov{background:var(--ok)}
+.rep-bar{position:absolute;left:0;right:0;bottom:0;height:7px;background:rgba(11,47,87,.18)}.rep-bar i{display:block;height:100%;background:var(--cyan,#0083b8);transition:width .3s}
+.rep-ctl{position:absolute;left:10px;right:10px;bottom:16px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.rep-go{min-height:48px;padding:0 18px;border-radius:999px;border:0;background:var(--navy,#0b2f57);color:#fff;font:inherit;font-weight:800;font-size:1rem;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer}
+.rep-adj{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.92);border-radius:999px;padding:4px;font-weight:800;color:var(--navy,#0b2f57)}
+.rep-adj button{width:40px;height:40px;border-radius:50%;border:0;background:#e8eef5;color:inherit;font:inherit;font-size:1.3rem;font-weight:800;cursor:pointer}.rep-adj span{padding:0 6px;white-space:nowrap}
+.fx-main.pulse{animation:pls 1.2s ease-in-out infinite}@keyframes pls{50%{transform:scale(1.04);box-shadow:0 0 0 8px rgba(31,157,85,.25)}}
 .sv-tip{margin:16px 0;padding:0;overflow:hidden}.sv-tip>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;padding:14px 16px}.sv-tip>summary::-webkit-details-marker{display:none}
 .sv-tip>summary>span:last-child{display:flex;flex-direction:column;gap:2px}.sv-tip>summary::after{content:'▾';margin-left:auto;color:var(--muted);transition:transform .2s}.sv-tip[open]>summary::after{transform:rotate(180deg)}
 .sv-ic{font-size:1.6rem}.sv-body{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px}.sv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -791,7 +801,7 @@ const BYID = Object.fromEntries(EX.map(e=>[e.id,e]));
 const store={get(k,d){try{const v=localStorage.getItem('tcpt_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('tcpt_'+k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- state ---------- */
-const S={diet:store.get('diet','normal'),simple:store.get('simple',true),wt:store.get('wt',60),pc:Object.assign({sex:'',age:'65',act:'active',ill:false},store.get('pc',{})),
+const S={repPick:store.get('repPick',{}),diet:store.get('diet','normal'),simple:store.get('simple',true),wt:store.get('wt',60),pc:Object.assign({sex:'',age:'65',act:'active',ill:false},store.get('pc',{})),
   lang:store.get('lang','en'), fs:store.get('fs',1),
   view:'home', cfs:store.get('cfs',null), post:store.get('post',[]), eq:store.get('eq',['bw','band','db']),
   seatedWarm:store.get('seatedWarm',null), safetyOk:false,
@@ -984,10 +994,60 @@ function hash(s){let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))%1000003;retur
 function ref(r){const i=r.lastIndexOf(':');const o=IMG[r.slice(0,i)];return o?o[r.slice(i+1)]||'':''}
 function img(e){return ref(e.img+':a')}
 const MIR={};
-/* exercise demo videos (served beside index.html); key = exercise img key */
-const VID={w_march_st:'videos/w_march_st.mp4'};
-function vidOf(e,st){return (st&&st.side&&Object.keys(st.side).length)?'':(VID[e.img]||'')}
-function vidFig(e,v,f,cls){const z=S.lang==='zh';return `<div class="vidbox ${cls} ${f?'mir':''}" data-vzoom="${e.id}" role="button" tabindex="0" aria-label="${esc(N(e))} — ${z?'放大':'enlarge'}"><video src="${v}" poster="${v.replace(/\.mp4$/,'.jpg')}" autoplay muted loop playsinline preload="metadata" aria-label="${esc(N(e))}"></video><span class="vid-tag">▶ ${z?'动作示范':'Movement demo'}</span></div>`}
+/* exercise videos (served beside index.html), keyed by exercise img key.
+   demo: neutral -> movement -> neutral (library / details).
+   loop: ONE seamless movement cycle, used in the workout player:
+     unit 'time' -> loops non-stop for the whole timer;  unit 'reps' -> one cycle = one rep, counted.
+   cyc: cycle length in seconds at normal speed; pace: seconds per cycle we want seniors to follow. */
+const VID={
+ w_march_st:{demo:'videos/w_march_st.mp4',loop:'videos/w_march_st_loop.mp4',unit:'time',cyc:1.29,pace:1.6},
+ p_db_facepull:{demo:'videos/p_db_facepull.mp4',loop:'videos/p_db_facepull_loop.mp4',unit:'reps',cyc:2.0,pace:3.0}
+};
+const vPoster=v=>v.replace(/\.mp4$/,'.jpg');
+function vidOf(e,st){const V=VID[e.img];return (!V||(st&&st.side&&Object.keys(st.side).length))?'':V.demo}
+function vidFig(e,v,f,cls){const z=S.lang==='zh';return `<div class="vidbox ${cls} ${f?'mir':''}" data-vzoom="${e.id}" role="button" tabindex="0" aria-label="${esc(N(e))} — ${z?'放大':'enlarge'}"><video src="${v}" poster="${vPoster(v)}" autoplay muted loop playsinline preload="metadata" aria-label="${esc(N(e))}"></video><span class="vid-tag">▶ ${z?'动作示范':'Movement demo'}</span></div>`}
+/* ---- workout-player video: non-stop loop for timed moves, counted reps for rep moves ---- */
+const VP={key:'',count:0,state:'idle',raf:0};
+function repRange(e){const n=(dose(e).reps.match(/\d+/g)||['10']).map(Number);return e.unit==='hold'?[n[n.length-1],n[n.length-1]]:[n[0],n[1]||n[0]]}
+function repTarget(e){const [lo,hi]=repRange(e),p=(S.repPick||{})[e.id];return p?Math.max(1,Math.min(30,p)):hi}
+function wkKey(e){const s=S.session,st=(s&&s.work.sets[e.id])||[];return e.id+'|'+st.filter(Boolean).length}
+function vidWork(e,st,mode){
+  const V=VID[e.img];if(!V||(st&&st.side&&Object.keys(st.side).length))return '';
+  const z=S.lang==='zh',f=!!e.flip!==!!MIR[e.id];
+  if(mode==='time'||V.unit==='time') return `<div class="vidbox big wk ${f?'mir':''}"><video data-wk="time" data-v="${e.img}" src="${V.loop}" poster="${vPoster(V.loop)}" muted loop playsinline preload="auto" aria-label="${esc(N(e))}"></video><span class="vid-tag">⟳ ${z?'跟着做，不停 30 秒':'Follow along · non-stop 30 s'}</span></div>`;
+  const tg=repTarget(e),[lo,hi]=repRange(e);if(VP.key!==wkKey(e))Object.assign(VP,{key:wkKey(e),count:0,state:'idle'});
+  return `<div class="vidbox big wk ${f?'mir':''}"><video data-wk="reps" data-v="${e.img}" data-id="${e.id}" src="${V.loop}" poster="${vPoster(V.loop)}" muted playsinline preload="auto" aria-label="${esc(N(e))}"></video>
+   <div class="rep-ov" aria-live="polite"><span>${z?'次数':'Rep'}</span><b id="repN">${VP.state==='idle'?0:Math.min(VP.count+(VP.state==='done'?0:1),tg)}</b><small>/ ${tg}</small></div>
+   <div class="rep-bar"><i id="repBar" style="width:${VP.count/tg*100}%"></i></div>
+   <div class="rep-ctl"><button class="rep-go" data-rep="go" id="repGo">${VP.state==='play'?'❚❚ '+(z?'暂停':'Pause'):VP.state==='done'?'↺ '+(z?'再做一次':'Again'):VP.state==='pause'?'▶ '+(z?'继续':'Resume'):'▶ '+(z?`开始 ${tg} 次`:`Start ${tg} reps`)}</button>
+    <span class="rep-adj"><button data-rep="-1" aria-label="${z?'减少次数':'Fewer reps'}">−</button><span>${tg} ${z?'次':'reps'}</span><button data-rep="1" aria-label="${z?'增加次数':'More reps'}">+</button></span></div></div>`}
+function repTick(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=700;g.gain.value=.05;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.07)}catch(e){}}
+function repUI(v,e){const tg=repTarget(e),z=S.lang==='zh',n=document.getElementById('repN'),bar=document.getElementById('repBar'),go=document.getElementById('repGo');
+  if(n)n.textContent=VP.state==='idle'?0:Math.min(VP.count+(VP.state==='done'?0:1),tg);if(bar)bar.style.width=(VP.count/tg*100)+'%';
+  if(go)go.textContent=VP.state==='play'?'❚❚ '+(z?'暂停':'Pause'):VP.state==='done'?'↺ '+(z?'再做一次':'Again'):VP.state==='pause'?'▶ '+(z?'继续':'Resume'):'▶ '+(z?`开始 ${tg} 次`:`Start ${tg} reps`);
+  const box=v.closest('.vidbox');if(box)box.classList.toggle('done',VP.state==='done');
+  const sd=document.querySelector('.fx-main.ok[data-fset]');if(sd)sd.classList.toggle('pulse',VP.state==='done')}
+function repRun(v,e){cancelAnimationFrame(VP.raf);const tg=repTarget(e);let last=v.currentTime;
+  const loop=()=>{if(!v.isConnected){return}const t=v.currentTime;
+    if(VP.state==='play'&&t+0.15<last){VP.count++;repTick();if(VP.count>=tg-1)v.loop=false;repUI(v,e)}
+    last=t;VP.raf=requestAnimationFrame(loop)};VP.raf=requestAnimationFrame(loop)}
+function initWorkVid(){
+  cancelAnimationFrame(VP.raf);const v=document.querySelector('video[data-wk]');if(!v)return;const V=VID[v.dataset.v];
+  v.playbackRate=Math.max(.5,Math.min(1.2,V.cyc/V.pace));v.defaultPlaybackRate=v.playbackRate;
+  if(v.dataset.wk==='time'){const s=S.session,P=s&&s[s.phase];if(P&&P.run){v.play().catch(()=>{})}else v.pause();return}
+  const e=BYID[v.dataset.id],tg=repTarget(e);
+  v.onended=()=>{if(VP.state!=='play')return;VP.count=tg;VP.state='done';beep(1);repUI(v,e)};
+  if(VP.state==='play'){v.loop=VP.count<tg-1;v.currentTime=0;v.play().catch(()=>{VP.state='pause';repUI(v,e)});repRun(v,e)}
+  repUI(v,e)}
+function repBtn(k){const v=document.querySelector('video[data-wk="reps"]');if(!v)return;const e=BYID[v.dataset.id];
+  if(k==='go'){
+    if(VP.state==='play'){VP.state='pause';v.pause()}
+    else{if(VP.state==='done'||VP.state==='idle'){VP.count=0;v.currentTime=0}VP.state='play';v.loop=VP.count<repTarget(e)-1;v.playbackRate=v.defaultPlaybackRate;v.play().catch(()=>{});repRun(v,e)}
+    return repUI(v,e)}
+  const [lo,hi]=repRange(e);S.repPick=S.repPick||{};S.repPick[e.id]=Math.max(1,Math.min(30,repTarget(e)+(+k)));store.set('repPick',S.repPick);
+  if(VP.state==='done'){VP.state='idle';VP.count=0}
+  if(VP.count>=repTarget(e)-1&&VP.state==='play')v.loop=false;else if(VP.state==='play')v.loop=true;
+  const y=window.scrollY;render();window.scrollTo(0,y)}
 function shotOf(e,st){const sd=st&&st.side||{};return {a:ref(sd.a||e.img+':a'),b:ref(sd.b||e.img+':b'),flip:!!e.flip!==!!sd.flip}}
 
 function fam(id){return id.replace(/_(band|db|bw)(?=_)/,'')}
@@ -2765,7 +2825,7 @@ function focusView(){
     const nSet=st.filter(Boolean).length, r=restLeft(id);
     count=`${s.fi+1} <small>/ ${s.work.ids.length}</small>`;
     name=`<h2>${esc(N(e))}</h2><div class="fx-dose"><span>${d.sets} ${t('sets')} × ${esc(d.reps)}</span><span>RPE 5–6</span>${done?'':`<button class="fx-swap" data-sswap="${s.fi}">⇄ ${t('swap')}</button>`}</div>`;
-    photos=fxPhotos(e);
+    photos=vidWork(e,null,'reps')||fxPhotos(e);
     ring=done?fxRing(1,'✓',z?'完成':'Done',z?'做得好！':'Well done!',false)
       :r>0?fxRing(r/(restLen[id]||60),r,z?'休息':'Rest',z?'秒':'seconds',false)
       :fxRing(nSet/d.setsMax,`${nSet+1}<small>/${d.setsMax}</small>`,z?'第几组':'Set',esc(d.reps),false);
@@ -2782,7 +2842,7 @@ function focusView(){
     const P=s[ph], stp=P.steps[P.idx], e=BYID[stp.id], allDone=Object.keys(P.done).length>=P.steps.length;
     count=`${P.idx+1} <small>/ ${P.steps.length}</small>`;
     name=`<h2>${esc(N(e))}</h2>${stp.side?`<span class="fx-side">${z?stp.side.zh:stp.side.en}</span>`:''}`;
-    photos=fxPhotos(e,stp);
+    photos=vidWork(e,stp,'time')||fxPhotos(e,stp);
     ring=fxRing(P.rem/30,P.rem,P.run?(z?'进行中':'Go'):(z?'准备':'Ready'),z?'秒':'seconds',P.run&&P.rem<=5);
     const nx=P.steps[P.idx+1];
     ctl=`<div class="fx-ctl"><button class="fx-nb" data-step="-1" aria-label="${t('prev')}">‹</button>
@@ -3131,6 +3191,7 @@ function render(){
   document.getElementById('main').innerHTML=V()+`<footer>${t('footer')}</footer>`;
   document.getElementById('dockHost').innerHTML=dock();
   if(S.view==='tool')setTimeout(initSigs,0);
+  setTimeout(initWorkVid,0);
   document.body.classList.toggle('fx-on',!!(S.view==='session'&&S.session&&S.session.focus));
   bindDock();
 }
@@ -3179,6 +3240,7 @@ document.addEventListener('click',ev=>{
   if(ds.acert) return certModal();
   if(ds.qretry){S.qz=null;if(S.mod==='final')FINALQ=C().final();render();const q=document.getElementById('acQuiz');if(q)q.scrollIntoView({block:'start'});return}
   if(ds.fx!=null){S.session.focus=ds.fx==='1';render();window.scrollTo(0,0);return}
+  if(ds.rep) return repBtn(ds.rep);
   if(ds.fset) return fxSet(ds.fset);
   if(ds.flang){S.lang=ds.flang;store.set('lang',S.lang);return render()}
   if(ds.ffs){let i=FS_STEPS.indexOf(S.fs);if(i<0)i=1;i=Math.max(0,Math.min(FS_STEPS.length-1,i+(+ds.ffs)));S.fs=FS_STEPS[i];store.set('fs',S.fs);return render()}
@@ -3195,7 +3257,7 @@ document.addEventListener('click',ev=>{
   if(ds.done){const w=S.session.work;w.done[ds.done]=!w.done[ds.done];if(w.done[ds.done]){clearInterval(restTimers[ds.done]);delete restEnd[ds.done]}const y=window.scrollY;render();window.scrollTo(0,y);if(w.done[ds.done])cheer('ex');return}
   if(ds.lib){libF=ds.lib;return render()}
   if(ds.open) return openEx(ds.open);
-  if(ds.vzoom){const e=BYID[ds.vzoom],v=VID[e.img],f=!!e.flip!==!!MIR[e.id];modal(`<h3>${esc(N(e))}</h3><div class="vidbox big ${f?'mir':''}" style="box-shadow:none"><video src="${v}" poster="${v.replace(/\.mp4$/,'.jpg')}" autoplay muted loop playsinline controls></video></div>`);return}
+  if(ds.vzoom){const e=BYID[ds.vzoom],v=VID[e.img].demo,f=!!e.flip!==!!MIR[e.id];modal(`<h3>${esc(N(e))}</h3><div class="vidbox big ${f?'mir':''}" style="box-shadow:none"><video src="${v}" poster="${vPoster(v)}" autoplay muted loop playsinline controls></video></div>`);return}
   if(ds.zoom){const e=BYID[ds.zoom];const sh=shotOf(e,ds.st?{side:JSON.parse(ds.st)}:null);const f=sh.flip!==!!MIR[e.id];
     if(sh.a)modal(`<h3>${esc(N(e))}</h3><div class="full ${f?'mir':''}"><figure><img src="${sh.a}" alt="${esc(N(e))} A"><figcaption class="small muted">${t('aStart')}</figcaption></figure><figure><img src="${sh.b}" alt="${esc(N(e))} B"><figcaption class="small muted">${t('bEnd')}</figcaption></figure></div>`);return}
   if(ds.exp){doExport(ds.exp);return}

@@ -85,7 +85,10 @@ Certificates show the trainer’s name, score and completion date and can be dow
 - No frameworks or tracking. Fonts are loaded from Google Fonts (Open Font License); the app still works with system fonts offline.
 - `.nojekyll` tells GitHub Pages to serve the file as-is.
 - `docs/` holds README screenshots and the link-preview image.
-- `videos/` holds short looping exercise demo videos (H.264 MP4 + poster JPG, about 200–300 KB each). An exercise listed in the `VID` map in `index.html` shows its video in place of the A/B photos; the printable plan still uses the photos.
+- `videos/` holds exercise videos (H.264 MP4 + poster JPG). Each exercise in the `VID` map in `index.html` has two clips:
+  - `<key>.mp4` — **demo**: neutral → movement → neutral, shown in the library and exercise details;
+  - `<key>_loop.mp4` — **one seamless movement cycle**, cut from the same AI clip (no extra generation cost). In the workout player, timed moves loop it non-stop for the full 30 s; rep moves play it exactly the target number of times with a big rep counter (1, 2, 3 …), ending on the start position. The target follows the CSF level (top of the rep range) and the coach can adjust it with − / +.
+  The printable plan still uses the A/B photos.
 
 ### Deploying / updating
 1. Replace `index.html` with the new build and commit to `main`.
