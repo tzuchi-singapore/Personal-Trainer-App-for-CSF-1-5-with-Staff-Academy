@@ -524,6 +524,14 @@ body.fx-on{overflow:hidden}
 .tl-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .tl-photo{aspect-ratio:3/4;border:2px dashed var(--line);border-radius:12px;display:grid;place-items:center;text-align:center;color:var(--muted);font-weight:700;cursor:pointer;overflow:hidden;background:var(--surface-2)}
 .tl-photo img{width:100%;height:100%;object-fit:cover}
+.vidbox{cursor:zoom-in;position:relative;border-radius:14px;overflow:hidden;background:#e4e5e8;border:1px solid var(--line)}.vidbox video{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;background:#e4e5e8}
+.vidbox.mir video{transform:scaleX(-1)}.vidbox.card{max-width:440px;margin:0 auto}.vidbox.big{max-width:min(100%,62vh);margin:0 auto;border:0;border-radius:18px;box-shadow:0 10px 26px rgba(0,0,0,.35)}
+.vid-tag{position:absolute;left:10px;top:10px;background:rgba(11,47,87,.82);color:#fff;font-size:.75rem;font-weight:800;padding:4px 10px;border-radius:999px;pointer-events:none}
+.sv-tip{margin:16px 0;padding:0;overflow:hidden}.sv-tip>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;padding:14px 16px}.sv-tip>summary::-webkit-details-marker{display:none}
+.sv-tip>summary>span:last-child{display:flex;flex-direction:column;gap:2px}.sv-tip>summary::after{content:'▾';margin-left:auto;color:var(--muted);transition:transform .2s}.sv-tip[open]>summary::after{transform:rotate(180deg)}
+.sv-ic{font-size:1.6rem}.sv-body{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px}.sv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sv-b{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px}.sv-b h4{margin:0 0 6px;color:var(--head)}.sv-b ol{margin:0;padding-left:20px}.sv-b li{margin:4px 0;font-size:.92rem}
+@media (max-width:760px){.sv-grid{grid-template-columns:1fr}}
 .certm{display:flex;flex-direction:column;gap:12px}
 .certm h2{margin:0}
 .certm-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -976,6 +984,10 @@ function hash(s){let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))%1000003;retur
 function ref(r){const i=r.lastIndexOf(':');const o=IMG[r.slice(0,i)];return o?o[r.slice(i+1)]||'':''}
 function img(e){return ref(e.img+':a')}
 const MIR={};
+/* exercise demo videos (served beside index.html); key = exercise img key */
+const VID={w_march_st:'videos/w_march_st.mp4'};
+function vidOf(e,st){return (st&&st.side&&Object.keys(st.side).length)?'':(VID[e.img]||'')}
+function vidFig(e,v,f,cls){const z=S.lang==='zh';return `<div class="vidbox ${cls} ${f?'mir':''}" data-vzoom="${e.id}" role="button" tabindex="0" aria-label="${esc(N(e))} — ${z?'放大':'enlarge'}"><video src="${v}" poster="${v.replace(/\.mp4$/,'.jpg')}" autoplay muted loop playsinline preload="metadata" aria-label="${esc(N(e))}"></video><span class="vid-tag">▶ ${z?'动作示范':'Movement demo'}</span></div>`}
 function shotOf(e,st){const sd=st&&st.side||{};return {a:ref(sd.a||e.img+':a'),b:ref(sd.b||e.img+':b'),flip:!!e.flip!==!!sd.flip}}
 
 function fam(id){return id.replace(/_(band|db|bw)(?=_)/,'')}
@@ -1059,7 +1071,8 @@ function abImgs(e,st){
   const sh=shotOf(e,st), f=sh.flip!==!!MIR[e.id], two=e.unit==='each'||e.seq;
   const fb=`<div class="fb"><b>${esc(N(e))}</b></div>`;
   const fig=(u,lab,cap)=>`<figure class="${u?'':'noimg'}"><button data-zoom="${e.id}" ${st?`data-st="${esc(JSON.stringify(st.side||{}))}"`:''} aria-label="${esc(N(e))} ${lab}">${u?`<img loading="lazy" src="${u}" alt="${esc(N(e))} — ${cap}">`:''}</button>${fb}<figcaption>${cap}</figcaption></figure>`;
-  return `<div class="ab-wrap"><div class="ab ${f?'mir':''}">${fig(sh.a,'A',t('aStart'))}${fig(sh.b,'B',t('bEnd'))}</div>
+  const v=vidOf(e,st);
+  return `<div class="ab-wrap">${v?vidFig(e,v,f,'card'):`<div class="ab ${f?'mir':''}">${fig(sh.a,'A',t('aStart'))}${fig(sh.b,'B',t('bEnd'))}</div>`}
    <div class="ab-bar"><span class="small muted">${two?t('bothSides'):t('mirHint')}</span><button class="mirbtn" data-mir="${e.id}" aria-pressed="${!!MIR[e.id]}">⇄ ${two?t('otherSide'):t('mirror')}</button></div></div>`;
 }
 function thumb(e){const u=img(e);return `<div class="thumb ${e.flip?'mir':''}">${u?`<img loading="lazy" src="${u}" alt="">`:''}</div>`}
@@ -1745,9 +1758,30 @@ function acadState(){return S.acad||(S.acad=Object.assign({passed:{},best:{},fin
 function acadSave(){store.set(C().key,S.acad)}
 function courseStats(id){const c=COURSES[id],A=Object.assign({passed:{},prac:{}},store.get(c.key,{})),mods=c.mods(),done=mods.filter(m=>A.passed[m.id]).length,pr=c.practical?c.practical.filter((_,i)=>A.prac[i]).length:0,prN=c.practical?c.practical.length:0;
   return {done,n:mods.length,mins:totMins(mods),cert:!!(A.final&&A.final.pass),p:(done+pr/(prN||1)*(prN?1:0)+(A.final&&A.final.pass?1:0))/(mods.length+(prN?1:0)+1)}}
+function saveTip(z){
+  const L=(e,c)=>z?c:e;
+  const blk=(ic,h,items)=>`<div class="sv-b"><h4>${ic} ${h}</h4><ol>${items.map(x=>`<li>${x}</li>`).join('')}</ol></div>`;
+  return `<details class="card sv-tip" ${store.get('svSeen',false)?'':'open'}>
+  <summary><span class="sv-ic">💾</span><span><b>${L('Keep your progress safe — read before you start','保存学习进度——开始前请阅读')}</b><span class="small muted">${L('Your progress is saved only on this device, in this browser.','进度只保存在这部设备的这个浏览器里。')}</span></span></summary>
+  <div class="sv-body">
+   <p class="small">${L('There is no account, so the app remembers your modules, quiz scores and certificates on the device you use. Put the app on your home screen (or bookmark it) and <b>always open it the same way</b>.','这个应用没有账号，所以单元、测验成绩和证书都记录在你使用的设备上。请把应用放到主屏幕（或加入书签），并且<b>每次都用同样的方式打开</b>。')}</p>
+   <div class="sv-grid">
+    ${blk('📱',L('iPhone / iPad (Safari)','iPhone / iPad（Safari）'),[L('Open the app link in <b>Safari</b>.','用 <b>Safari</b> 打开应用链接。'),L('Tap the <b>Share</b> button (square with an arrow).','点 <b>分享</b> 按钮（方框加箭头）。'),L('Choose <b>Add to Home Screen</b>, then <b>Add</b>.','选择 <b>添加到主屏幕</b>，再点 <b>添加</b>。'),L('From now on, open the app <b>only from the home-screen icon</b>. The icon keeps its own progress, separate from Safari, and iPhone keeps it even if you don’t open it for weeks.','以后<b>只从主屏幕图标打开</b>。图标的进度与 Safari 分开保存，即使几个星期没打开，iPhone 也会保留。')])}
+    ${blk('🤖',L('Android phone (Chrome)','安卓手机（Chrome）'),[L('Open the app link in <b>Chrome</b>.','用 <b>Chrome</b> 打开应用链接。'),L('Tap the <b>⋮</b> menu at the top right.','点右上角的 <b>⋮</b> 菜单。'),L('Tap <b>Add to Home screen</b> (or <b>Install app</b>), then <b>Add</b>.','点 <b>添加到主屏幕</b>（或 <b>安装应用</b>），再点 <b>添加</b>。'),L('Always open the app from that icon.','以后都从这个图标打开。')])}
+    ${blk('💻',L('Laptop or computer (Chrome / Edge)','手提电脑或电脑（Chrome / Edge）'),[L('Bookmark the page: press <b>Ctrl + D</b> (Windows) or <b>⌘ + D</b> (Mac).','把网页加入书签：按 <b>Ctrl + D</b>（Windows）或 <b>⌘ + D</b>（Mac）。'),L('Or install it as an app — Chrome: <b>⋮ → Cast, save and share → Install page as app</b>. Edge: <b>⋯ → Apps → Install this site as an app</b>.','或安装成应用——Chrome：<b>⋮ → 投放、保存和分享 → 将网页安装为应用</b>。Edge：<b>⋯ → 应用 → 将此站点作为应用安装</b>。'),L('Always use the same computer, browser and user profile.','每次都用同一台电脑、同一个浏览器和同一个用户资料。')])}
+   </div>
+   <div class="note warn"><span class="ic">!</span><div class="stack" style="gap:4px"><b>${L('Your progress will be lost if you…','以下情况会令进度消失…')}</b><ul class="plain small">
+    <li>${L('use a private / incognito window','使用无痕 / 隐私浏览窗口')}</li>
+    <li>${L('clear the browser’s history, cookies or website data','清除浏览器的记录、Cookie 或网站资料')}</li>
+    <li>${L('delete the home-screen icon (iPhone), or switch to another phone, computer or browser','删除主屏幕图标（iPhone），或换另一部手机、电脑或浏览器')}</li></ul>
+    <p class="small">${L('Tip: finish each course on one device. Download your certificate (PDF) as soon as you pass — it is your permanent record.','提示：每个课程请在同一部设备上完成。及格后立即下载证书（PDF）——这是你的永久记录。')}</p></div></div>
+   <button class="btn ghost sm" data-svok="1">${L('Got it — hide this','明白了——收起')}</button>
+  </div></details>`;
+}
 function vAcademy(){
   const z=S.lang==='zh';
   return `<section class="ac-hero"><img src="${AIMG.ahero}" alt=""><div class="ac-hero-sh"></div><div class="ac-hero-t"><span class="ac-badge">${z?'仅限员工':'Staff only'}</span><h1>${z?'慈济员工学院':'Tzu Chi Staff Academy'}</h1><p>${z?'为慈济健身团队而设的培训课程':'Professional development for the Tzu Chi fitness team'}</p></div></section>
+  ${saveTip(z)}
   <div class="hub">${['coach','pt'].map(id=>{const c=COURSES[id],st=courseStats(id),hrs=fmtDur(st.mins,z);return `<article class="card hub-c">
    <div class="hub-img"><img src="${AIMG[c.img]}" alt=""><span class="hub-lv">${T2(c.level)}</span></div>
    <div class="hub-t"><h2>${T2(c.title)}</h2><p class="small muted">${T2(c.blurb)}</p>
@@ -2697,7 +2731,8 @@ const CUE={p_chin_tuck:['Glide your chin straight back — follow the arrow, beh
 function fxPhotos(e,st){
   const sh=shotOf(e,st), f=sh.flip!==!!MIR[e.id], two=e.unit==='each'||e.seq, z=S.lang==='zh';
   const fig=(u,k,cap)=>`<figure><button data-zoom="${e.id}" ${st?`data-st="${esc(JSON.stringify(st.side||{}))}"`:''} aria-label="${esc(N(e))} ${k}">${u?`<img src="${u}" alt="${esc(N(e))} — ${cap}">`:`<span class="fx-noimg">${esc(N(e))}</span>`}</button><figcaption><b>${k}</b>${cap}</figcaption></figure>`;
-  return `<div class="fx-ph ${f?'mir':''} ${ZOOM[e.id]?'zc':''}">${fig(sh.a,'A',t('aStart'))}<span class="fx-arrow" aria-hidden="true">›</span>${fig(sh.b,'B',t('bEnd'))}</div>
+  const v=vidOf(e,st);
+  return `${v?vidFig(e,v,f,'big'):`<div class="fx-ph ${f?'mir':''} ${ZOOM[e.id]?'zc':''}">${fig(sh.a,'A',t('aStart'))}<span class="fx-arrow" aria-hidden="true">›</span>${fig(sh.b,'B',t('bEnd'))}</div>`}
    ${CUE[e.id]?`<p class="fx-cue"><span>➜</span>${CUE[e.id][z?1:0]}</p>`:''}
    <div class="fx-tools"><span>${z?'点击图片可放大':'Tap a photo to enlarge'}</span><button data-mir="${e.id}" aria-pressed="${!!MIR[e.id]}">⇄ ${two?t('otherSide'):t('mirror')}</button></div>`;
 }
@@ -3104,7 +3139,7 @@ function bindDock(){
   const c=document.getElementById('completeBtn'); if(c) c.onclick=()=>{if(!c.disabled)finish()};
 }
 document.addEventListener('click',ev=>{
-  const b=ev.target.closest('button,[data-go]'); if(!b) return;
+  const b=ev.target.closest('button,[data-go],[data-vzoom]'); if(!b) return;
   const ds=b.dataset;
   if(b.id==='brandBtn'){tapLogo();if(!document.getElementById('admPw'))go('home');return}
   if(ds.go) return go(ds.go);
@@ -3120,6 +3155,7 @@ document.addEventListener('click',ev=>{
   if(b.id==='toggleSeat'){S.seatedWarm=!seated();store.set('seatedWarm',S.seatedWarm);return render()}
   if(ds.swap){const [d,i]=ds.swap.split(':').map(Number);return swapEx(d,i)}
   if(ds.sswap!=null) return sessionSwap(+ds.sswap);
+  if(ds.svok){store.set('svSeen',true);const d=b.closest('details');if(d)d.open=false;return}
   if(ds.course){setCourse(ds.course);return go('course')}
   if(ds.tool){S.tool=ds.tool;return go('tool')}
   {const keep=()=>{const y=window.scrollY;render();window.scrollTo(0,y)};
@@ -3159,6 +3195,7 @@ document.addEventListener('click',ev=>{
   if(ds.done){const w=S.session.work;w.done[ds.done]=!w.done[ds.done];if(w.done[ds.done]){clearInterval(restTimers[ds.done]);delete restEnd[ds.done]}const y=window.scrollY;render();window.scrollTo(0,y);if(w.done[ds.done])cheer('ex');return}
   if(ds.lib){libF=ds.lib;return render()}
   if(ds.open) return openEx(ds.open);
+  if(ds.vzoom){const e=BYID[ds.vzoom],v=VID[e.img],f=!!e.flip!==!!MIR[e.id];modal(`<h3>${esc(N(e))}</h3><div class="vidbox big ${f?'mir':''}" style="box-shadow:none"><video src="${v}" poster="${v.replace(/\.mp4$/,'.jpg')}" autoplay muted loop playsinline controls></video></div>`);return}
   if(ds.zoom){const e=BYID[ds.zoom];const sh=shotOf(e,ds.st?{side:JSON.parse(ds.st)}:null);const f=sh.flip!==!!MIR[e.id];
     if(sh.a)modal(`<h3>${esc(N(e))}</h3><div class="full ${f?'mir':''}"><figure><img src="${sh.a}" alt="${esc(N(e))} A"><figcaption class="small muted">${t('aStart')}</figcaption></figure><figure><img src="${sh.b}" alt="${esc(N(e))} B"><figcaption class="small muted">${t('bEnd')}</figcaption></figure></div>`);return}
   if(ds.exp){doExport(ds.exp);return}

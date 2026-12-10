@@ -57,7 +57,7 @@ Every tool exports a branded PDF report, and **Full assessment PDF** combines al
 | **Level 1 · Tzu Chi Coach Academy** | 6 modules: using the app, screening and dosage, how muscles work, upper-body and lower-body posture correction, coaching seniors. Quizzes, final exam, certificate. | ≈ 1 h 40 min |
 | **Level 2 · Tzu Chi Fitness Trainer Programme** | 18 modules in 6 units, structured like recognised personal-trainer curricula (NCSF, NASM, ACE, NSCA): anatomy, physiology, biomechanics, screening, assessment, programme design, technique, cardio, flexibility, power and plyometrics, nutrition, weight management, special populations and professional practice. 12-item practical skills log, 46-question final exam, certificate. | ≈ 5 h 30 min + practical log |
 
-Certificates show the trainer’s name, score and completion date and can be downloaded as **PDF** or **PNG**.
+Certificates show the trainer’s name, score and completion date and can be downloaded as **PDF** or **PNG**. A *Keep your progress safe* note at the top of the Academy shows staff how to add the app to the home screen (iPhone, Android) or bookmark/install it on a laptop, because progress is saved only on that device and browser.
 
 > 📜 Academy certificates are **certificates of completion for internal training and reference only**. They are **not accredited professional certifications**. To practise as a certified personal trainer, obtain an accredited certification (e.g. NCCA-accredited) and keep CPR/AED current.
 
@@ -85,6 +85,7 @@ Certificates show the trainer’s name, score and completion date and can be dow
 - No frameworks or tracking. Fonts are loaded from Google Fonts (Open Font License); the app still works with system fonts offline.
 - `.nojekyll` tells GitHub Pages to serve the file as-is.
 - `docs/` holds README screenshots and the link-preview image.
+- `videos/` holds short looping exercise demo videos (H.264 MP4 + poster JPG, about 200–300 KB each). An exercise listed in the `VID` map in `index.html` shows its video in place of the A/B photos; the printable plan still uses the photos.
 
 ### Deploying / updating
 1. Replace `index.html` with the new build and commit to `main`.
