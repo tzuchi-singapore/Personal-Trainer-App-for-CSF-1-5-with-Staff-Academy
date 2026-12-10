@@ -1001,9 +1001,11 @@ const MIR={};
    cyc: cycle length in seconds at normal speed; pace: seconds per cycle we want seniors to follow. */
 const VID={
  w_march_st:{demo:'videos/w_march_st.mp4',loop:'videos/w_march_st_loop.mp4',unit:'time',cyc:1.29,pace:1.6},
- p_db_facepull:{demo:'videos/p_db_facepull.mp4',loop:'videos/p_db_facepull_loop.mp4',unit:'reps',cyc:4.33,pace:4.33},
+ w_march_se:{demo:'videos/w_march_se.mp4',loop:'videos/w_march_se_loop.mp4',unit:'time',cyc:2.58,pace:2.9},
+ w_kick_st:{demo:'videos/w_kick_st.mp4',loop:'videos/w_kick_st_loop.mp4',unit:'time',cyc:7.29,pace:4.6},
+ p_db_facepull:{demo:'videos/p_db_facepull.mp4',loop:'videos/p_db_facepull_loop.mp4',unit:'reps',cyc:4.67,pace:4.67},
  p_band_facepull:{demo:'videos/p_band_facepull.mp4',loop:'videos/p_band_facepull_loop.mp4',unit:'reps',cyc:4.79,pace:4.79},
- l_sit_stand:{demo:'videos/l_sit_stand.mp4',loop:'videos/l_sit_stand_loop.mp4',unit:'reps',cyc:5.5,pace:5.5,ar:'3/4'}
+ l_sit_stand:{demo:'videos/l_sit_stand.mp4',loop:'videos/l_sit_stand_loop.mp4',unit:'reps',cyc:5.46,pace:5.46,ar:'3/4'}
 };
 const vPoster=v=>v.replace(/\.mp4$/,'.jpg');
 function vidOf(e,st){const V=VID[e.img];return (!V||(st&&st.side&&Object.keys(st.side).length))?'':V.demo}
@@ -1036,7 +1038,7 @@ function repRun(v,e){cancelAnimationFrame(VP.raf);const tg=repTarget(e);let last
     last=t;VP.raf=requestAnimationFrame(loop)};VP.raf=requestAnimationFrame(loop)}
 function initWorkVid(){
   cancelAnimationFrame(VP.raf);const v=document.querySelector('video[data-wk]');if(!v)return;const V=VID[v.dataset.v];
-  v.playbackRate=Math.max(.5,Math.min(1.2,V.cyc/V.pace));v.defaultPlaybackRate=v.playbackRate;
+  v.playbackRate=Math.max(.5,Math.min(1.7,V.cyc/V.pace));v.defaultPlaybackRate=v.playbackRate;
   if(v.dataset.wk==='time'){const s=S.session,P=s&&s[s.phase];if(P&&P.run){v.play().catch(()=>{})}else v.pause();return}
   const e=BYID[v.dataset.id],tg=repTarget(e);
   v.onended=()=>{if(VP.state!=='play')return;VP.count=tg;VP.state='done';beep(1);repUI(v,e)};
